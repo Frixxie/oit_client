@@ -1,0 +1,70 @@
+import birl
+import gleam/dynamic/decode
+import gleam/json
+import gleam/http/request
+import gleam/httpc
+import gleam/result
+
+pub type Measurement {
+  Measurement(
+    timestamp: birl.Time,
+    value: Float,
+    unit: String,
+    device_name: String,
+    device_location: String,
+    sensor_name: String,
+  )
+}
+
+pub fn measurement_from_json(
+  json_string: String,
+) -> Result(Measurement, json.DecodeError) {
+  let measurement_decoder = {
+    use timestamp_str <- decode.field("timestamp", decode.string)
+    use value <- decode.field("value", decode.float)
+    use unit <- decode.field("unit", decode.string)
+    use device_name <- decode.field("device_name", decode.string)
+    use device_location <- decode.field("device_location", decode.string)
+    use sensor_name <- decode.field("sensor_name", decode.string)
+    let assert Ok(ts) = birl.parse(timestamp_str)
+    decode.success(Measurement(
+      ts,
+      value,
+      unit,
+      device_name,
+      device_location,
+      sensor_name,
+    ))
+  }
+  json.parse(json_string, measurement_decoder)
+}
+
+pub fn measurement_to_json(measurement: Measurement) -> String {
+  let Measurement(
+    timestamp,
+    value,
+    unit,
+    device_name,
+    device_location,
+    sensor_name,
+  ) = measurement
+  json.object([
+    #( "timestamp", json.string(birl.to_iso8601(timestamp))),
+    #( "value", json.float(value)),
+    #( "unit", json.string(unit)),
+    #( "device_name", json.string(device_name)),
+    #( "device_location", json.string(device_location)),
+    #( "sensor_name", json.string(sensor_name)),
+  ])
+  |> json.to_string
+}
+
+// Fetch a Measurement from a URL, parse JSON, return Result(Measurement, httpc.HttpError)
+pub fn get_measurement(url: String) -> Result(Measurement, httpc.HttpError) {
+  let assert Ok(base_req) = request.to(url)
+
+  use resp <- result.try(httpc.send(base_req))
+
+  let assert Ok(measurement) = measurement_from_json(resp.body)
+  Ok(measurement)
+}
