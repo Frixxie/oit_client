@@ -1,9 +1,30 @@
 import gleam/dynamic/decode
 import gleam/http/request
 import gleam/httpc
+import gleam/int
 import gleam/json
 import gleam/list
 import gleam/result
+import gleam/string
+
+pub fn device_to_string(device: Device) -> String {
+  let Device(id, name, location) = device
+  string.concat([
+    "Device { id: ",
+    int.to_string(id),
+    ", name: ",
+    name,
+    ", location: ",
+    location,
+    " }",
+  ])
+}
+
+pub fn devices_to_string(devices: List(Device)) -> String {
+  devices
+  |> list.map(device_to_string)
+  |> string.join("\n")
+}
 
 pub type Device {
   Device(id: Int, name: String, location: String)

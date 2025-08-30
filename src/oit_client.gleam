@@ -1,44 +1,71 @@
-import device.{type Device}
+import device.{type Device, devices_to_string}
 import gleam/erlang/process.{type Subject}
+import gleam/io
+import gleam/list
 import gleam/otp/actor
-import measurement
-import sensor
+import measurement.{measurements_to_string}
+import sensor.{sensors_to_string}
 
 pub fn main() {
   let assert Ok(actor) =
-    actor.new(0) |> actor.on_message(handle_message) |> actor.start
+    actor.new([]) |> actor.on_message(handle_message) |> actor.start
 
-  let devices = actor.call(actor.data, waiting: 10, sending: GetDevices)
-  let sensors = actor.call(actor.data, waiting: 10, sending: GetSensors)
-  let measurements =
-    actor.call(actor.data, waiting: 10, sending: GetMeasurements)
+  actor.send(actor.data, GetDevices)
+  actor.send(actor.data, GetSensors)
+  actor.send(actor.data, GetMeasurements)
+
+  let data = actor.call(actor.data, waiting: 100_000, sending: GetData)
+
+  list.each(data, fn(d) {
+    case d {
+      Devices(devices) -> io.print(devices_to_string(devices))
+      Sensors(sensors) -> io.print(sensors_to_string(sensors))
+      Measurements(measurements) ->
+        io.print(measurements_to_string(measurements))
+    }
+  })
 }
 
-pub fn handle_message(state: Int, message: Message) -> actor.Next(Int, Message) {
+pub fn handle_message(
+  state: List(Data),
+  message: Message,
+) -> actor.Next(List(Data), Message) {
   case message {
-    GetDevices(resp) -> {
+    GetDevices -> {
       let assert Ok(devices) =
         device.get_devices("http://hemrs.frikk.io/api/devices")
-      actor.send(resp, devices)
+      let state = list.append(state, [Devices(devices)])
       actor.continue(state)
     }
-    GetMeasurements(resp) -> {
+    GetMeasurements -> {
       let assert Ok(measurements) =
         measurement.get_measurements("http://hemrs.frikk.io/api/measurements")
-      actor.send(resp, measurements)
+
+      let state = list.append(state, [Measurements(measurements)])
       actor.continue(state)
     }
-    GetSensors(resp) -> {
+    GetSensors -> {
       let assert Ok(sensors) =
         sensor.get_sensors("http://hemrs.frikk.io/api/sensors")
-      actor.send(resp, sensors)
+      let state = list.append(state, [Sensors(sensors)])
+      actor.continue(state)
+    }
+    GetData(resp) -> {
+      actor.send(resp, state)
       actor.continue(state)
     }
   }
 }
 
+pub type Data {
+  Devices(List(Device))
+  Sensors(List(sensor.Sensor))
+  Measurements(List(measurement.Measurement))
+}
+
 pub type Message {
-  GetDevices(resp: Subject(List(Device)))
-  GetSensors(resp: Subject(List(sensor.Sensor)))
-  GetMeasurements(resp: Subject(List(measurement.Measurement)))
+  GetDevices
+  GetSensors
+  GetMeasurements
+  GetData(resp: Subject(List(Data)))
 }

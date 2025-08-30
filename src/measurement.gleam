@@ -1,9 +1,43 @@
 import birl
 import gleam/dynamic/decode
+import gleam/float
 import gleam/http/request
 import gleam/httpc
 import gleam/json
 import gleam/result
+import gleam/string
+
+pub fn measurement_to_string(measurement: Measurement) -> String {
+  let Measurement(
+    timestamp,
+    value,
+    unit,
+    device_name,
+    device_location,
+    sensor_name,
+  ) = measurement
+  string.concat([
+    "Measurement { timestamp: ",
+    birl.to_iso8601(timestamp),
+    ", value: ",
+    float.to_string(value),
+    ", unit: ",
+    unit,
+    ", device_name: ",
+    device_name,
+    ", device_location: ",
+    device_location,
+    ", sensor_name: ",
+    sensor_name,
+    " }",
+  ])
+}
+
+pub fn measurements_to_string(measurements: List(Measurement)) -> String {
+  measurements
+  |> list.map(measurement_to_string)
+  |> string.join("\n")
+}
 
 pub type Measurement {
   Measurement(

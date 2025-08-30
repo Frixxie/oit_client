@@ -1,9 +1,30 @@
 import gleam/dynamic/decode
 import gleam/http/request
 import gleam/httpc
+import gleam/int
 import gleam/json
 import gleam/list
 import gleam/result
+import gleam/string
+
+pub fn sensor_to_string(sensor: Sensor) -> String {
+  let Sensor(id, name, unit) = sensor
+  string.concat([
+    "Sensor { id: ",
+    int.to_string(id),
+    ", name: ",
+    name,
+    ", unit: ",
+    unit,
+    " }",
+  ])
+}
+
+pub fn sensors_to_string(sensors: List(Sensor)) -> String {
+  sensors
+  |> list.map(sensor_to_string)
+  |> string.join("\n")
+}
 
 pub type Sensor {
   Sensor(id: Int, name: String, unit: String)

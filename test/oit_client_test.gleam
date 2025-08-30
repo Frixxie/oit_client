@@ -212,7 +212,10 @@ pub fn measurements_from_json_test() {
       assert m2.device_location == "lab"
       assert m2.sensor_name == "temp"
     }
-    _ -> { assert False Nil }
+    _ -> {
+      assert False
+      Nil
+    }
   }
 }
 
