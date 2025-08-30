@@ -2,6 +2,7 @@ import gleam/dynamic/decode
 import gleam/http/request
 import gleam/httpc
 import gleam/json
+import gleam/list
 import gleam/result
 
 pub type Device {
@@ -18,6 +19,18 @@ pub fn device_from_json(json_string: String) -> Result(Device, json.DecodeError)
   json.parse(json_string, device_decoder)
 }
 
+pub fn devices_from_json(
+  json_string: String,
+) -> Result(List(Device), json.DecodeError) {
+  let device_decoder = {
+    use id <- decode.field("id", decode.int)
+    use name <- decode.field("name", decode.string)
+    use location <- decode.field("location", decode.string)
+    decode.success(Device(id, name, location))
+  }
+  json.parse(json_string, decode.list(device_decoder))
+}
+
 pub fn device_to_json(device: Device) -> String {
   let Device(id, name, location) = device
   json.object([
@@ -28,11 +41,17 @@ pub fn device_to_json(device: Device) -> String {
   |> json.to_string
 }
 
-pub fn get_device(url: String) -> Result(Device, httpc.HttpError) {
+pub fn get_devices(url: String) -> Result(List(Device), httpc.HttpError) {
   let assert Ok(base_req) = request.to(url)
-
   use resp <- result.try(httpc.send(base_req))
+  let assert Ok(devices) = devices_from_json(resp.body)
+  Ok(devices)
+}
 
-  let assert Ok(device) = device_from_json(resp.body)
-  Ok(device)
+pub fn find_devices_by_name(devices: List(Device), name: String) -> List(Device) {
+  devices
+  |> list.filter(fn(device) {
+    let Device(_, device_name, _) = device
+    device_name == name
+  })
 }
