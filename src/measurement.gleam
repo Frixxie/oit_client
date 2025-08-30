@@ -3,6 +3,8 @@ import gleam/dynamic/decode
 import gleam/float
 import gleam/http/request
 import gleam/httpc
+import gleam/int
+import gleam/io
 import gleam/json
 import gleam/result
 import gleam/string
@@ -120,7 +122,9 @@ pub fn get_measurements(
   url: String,
 ) -> Result(List(Measurement), httpc.HttpError) {
   let assert Ok(base_req) = request.to(url)
+  io.println("Fetching measurements from " <> url)
   use resp <- result.try(httpc.send(base_req))
+  io.println("Response status: " <> int.to_string(resp.status))
   let assert Ok(measurements) = measurements_from_json(resp.body)
   Ok(measurements)
 }

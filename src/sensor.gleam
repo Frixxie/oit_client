@@ -2,6 +2,7 @@ import gleam/dynamic/decode
 import gleam/http/request
 import gleam/httpc
 import gleam/int
+import gleam/io
 import gleam/json
 import gleam/list
 import gleam/result
@@ -64,7 +65,9 @@ pub fn sensors_from_json(
 
 pub fn get_sensors(url: String) -> Result(List(Sensor), httpc.HttpError) {
   let assert Ok(base_req) = request.to(url)
+  io.println("Fetching sensors from " <> url)
   use resp <- result.try(httpc.send(base_req))
+  io.println("Response Status: " <> int.to_string(resp.status))
   let assert Ok(sensors) = sensors_from_json(resp.body)
   Ok(sensors)
 }
