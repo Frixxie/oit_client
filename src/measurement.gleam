@@ -156,3 +156,68 @@ pub fn find_measurements_by_device_name(
     device_name == name
   })
 }
+
+pub fn find_measurements_close_in_time(
+  measurements: List(Measurement),
+  reference_time: birl.Time,
+  threshold_seconds: Int,
+) -> List(Measurement) {
+  measurements
+  |> list.filter(fn(measurement) {
+    let Measurement(timestamp, _, _, _, _, _) = measurement
+    let reference_unix = birl.to_unix(reference_time)
+    let timestamp_unix = birl.to_unix(timestamp)
+    let difference_seconds = timestamp_unix - reference_unix
+    let abs_difference = int.absolute_value(difference_seconds)
+    abs_difference <= threshold_seconds
+  })
+}
+
+pub fn find_measurements_close_to_measurement(
+  reference_measurement: Measurement,
+  other_measurements: List(Measurement),
+  threshold_seconds: Int,
+) -> List(Measurement) {
+  let Measurement(reference_timestamp, _, _, _, _, _) = reference_measurement
+  find_measurements_close_in_time(
+    other_measurements,
+    reference_timestamp,
+    threshold_seconds,
+  )
+}
+
+pub fn celsius_to_kelvin(celsius: Float) -> Float {
+  celsius +. 273.15
+}
+
+pub fn kelvin_ratio(
+  measurement1: Measurement,
+  measurement2: Measurement,
+) -> Result(Float, String) {
+  let Measurement(_, value1, _, _, _, _) = measurement1
+  let Measurement(_, value2, _, _, _, _) = measurement2
+
+  let kelvin1 = celsius_to_kelvin(value1)
+  let kelvin2 = celsius_to_kelvin(value2)
+
+  case kelvin2 {
+    0.0 -> Error("Cannot divide by zero Kelvin")
+    _ -> Ok(kelvin1 /. kelvin2)
+  }
+}
+
+pub fn average_measurement(
+  measurements: List(Measurement),
+) -> Result(Float, String) {
+  case measurements {
+    [] -> Error("Cannot calculate average of empty list")
+    _ -> {
+      let sum = measurements |> list.fold(0.0, fn(acc, measurement) {
+        let Measurement(_, value, _, _, _, _) = measurement
+        acc +. value
+      })
+      let count = list.length(measurements) |> int.to_float
+      Ok(sum /. count)
+    }
+  }
+}
