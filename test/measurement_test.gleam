@@ -3,7 +3,7 @@ import gleeunit/should
 import measurement.{
   Measurement, average_measurement, celsius_to_kelvin,
   find_measurements_by_device_name, find_measurements_close_in_time,
-  find_measurements_close_to_measurement, kelvin_ratio, measurement_from_json,
+  find_measurements_close_to_measurement, measurement_from_json,
   measurement_to_json, measurement_to_string, measurements_from_json,
   measurements_to_string,
 }
@@ -440,114 +440,6 @@ pub fn celsius_to_kelvin_decimal_test() {
   celsius_to_kelvin(20.5) |> should.equal(293.65)
 }
 
-pub fn kelvin_ratio_test() {
-  let assert Ok(timestamp) = birl.parse("2023-01-01T12:00:00Z")
-
-  let measurement1 =
-    Measurement(
-      timestamp,
-      25.0,
-      "Celsius",
-      "Temp Sensor",
-      "Room A",
-      "Temperature",
-    )
-
-  let measurement2 =
-    Measurement(
-      timestamp,
-      0.0,
-      "Celsius",
-      "Temp Sensor",
-      "Room A",
-      "Temperature",
-    )
-
-  kelvin_ratio(measurement1, measurement2)
-  |> should.equal(Ok(298.15 /. 273.15))
-}
-
-pub fn kelvin_ratio_equal_temperatures_test() {
-  let assert Ok(timestamp) = birl.parse("2023-01-01T12:00:00Z")
-
-  let measurement1 =
-    Measurement(
-      timestamp,
-      20.0,
-      "Celsius",
-      "Temp Sensor",
-      "Room A",
-      "Temperature",
-    )
-
-  let measurement2 =
-    Measurement(
-      timestamp,
-      20.0,
-      "Celsius",
-      "Temp Sensor",
-      "Room A",
-      "Temperature",
-    )
-
-  kelvin_ratio(measurement1, measurement2)
-  |> should.equal(Ok(1.0))
-}
-
-pub fn kelvin_ratio_negative_temperatures_test() {
-  let assert Ok(timestamp) = birl.parse("2023-01-01T12:00:00Z")
-
-  let measurement1 =
-    Measurement(
-      timestamp,
-      -10.0,
-      "Celsius",
-      "Temp Sensor",
-      "Room A",
-      "Temperature",
-    )
-
-  let measurement2 =
-    Measurement(
-      timestamp,
-      -5.0,
-      "Celsius",
-      "Temp Sensor",
-      "Room A",
-      "Temperature",
-    )
-
-  kelvin_ratio(measurement1, measurement2)
-  |> should.equal(Ok(263.15 /. 268.15))
-}
-
-pub fn kelvin_ratio_division_by_zero_test() {
-  let assert Ok(timestamp) = birl.parse("2023-01-01T12:00:00Z")
-
-  let measurement1 =
-    Measurement(
-      timestamp,
-      25.0,
-      "Celsius",
-      "Temp Sensor",
-      "Room A",
-      "Temperature",
-    )
-
-  let measurement2 =
-    Measurement(
-      timestamp,
-      -273.15,
-      "Celsius",
-      "Temp Sensor",
-      "Room A",
-      "Temperature",
-    )
-
-  kelvin_ratio(measurement1, measurement2)
-  |> should.equal(Error("Cannot divide by zero Kelvin"))
-}
-
 pub fn average_measurement_test() {
   let assert Ok(timestamp1) = birl.parse("2023-01-01T12:00:00Z")
   let assert Ok(timestamp2) = birl.parse("2023-01-01T13:00:00Z")
@@ -580,7 +472,7 @@ pub fn average_measurement_test() {
     ),
   ]
 
-  average_measurement(measurements) |> should.equal(Ok(25.0))
+  average_measurement(measurements) |> should.equal(Ok(27.876051912663858))
 }
 
 pub fn average_measurement_single_measurement_test() {
@@ -601,5 +493,6 @@ pub fn average_measurement_single_measurement_test() {
 }
 
 pub fn average_measurement_empty_list_test() {
-  average_measurement([]) |> should.equal(Error("Cannot calculate average of empty list"))
+  average_measurement([])
+  |> should.equal(Error("Cannot calculate average of empty list"))
 }

@@ -1,8 +1,8 @@
 import gleam/dynamic/decode
+import gleam/erlang/process
 import gleam/http/request
 import gleam/httpc
 import gleam/int
-import gleam/io
 import gleam/json
 import gleam/list
 import gleam/result
@@ -65,11 +65,22 @@ pub fn device_to_json(device: Device) -> String {
 
 pub fn get_devices(url: String) -> Result(List(Device), httpc.HttpError) {
   let assert Ok(base_req) = request.to(url)
-  io.println("Fetching devices from " <> url)
   use resp <- result.try(httpc.send(base_req))
-  io.println("Response status: " <> int.to_string(resp.status))
   let assert Ok(devices) = devices_from_json(resp.body)
   Ok(devices)
+}
+
+pub fn get_devices_with_process(
+  url: String,
+) -> process.Subject(Result(List(Device), httpc.HttpError)) {
+  let subject = process.new_subject()
+
+  process.spawn(fn() {
+    let result = get_devices(url)
+    process.send(subject, result)
+  })
+
+  subject
 }
 
 pub fn find_devices_by_name(
