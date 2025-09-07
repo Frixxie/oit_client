@@ -4,8 +4,8 @@ import gleam/float
 import gleam/http/request
 import gleam/httpc
 import gleam/int
-import gleam/io
 import gleam/json
+import gleam/list
 import gleam/result
 import gleam/string
 
@@ -122,14 +122,29 @@ pub fn get_measurements(
   url: String,
 ) -> Result(List(Measurement), httpc.HttpError) {
   let assert Ok(base_req) = request.to(url)
-  io.println("Fetching measurements from " <> url)
   use resp <- result.try(httpc.send(base_req))
-  io.println("Response status: " <> int.to_string(resp.status))
   let assert Ok(measurements) = measurements_from_json(resp.body)
   Ok(measurements)
 }
 
-import gleam/list
+pub fn get_mesurements_by_sensor_and_device_id(
+  base_url: String,
+  device_id: Int,
+  sensor_id: Int,
+) -> Result(List(Measurement), httpc.HttpError) {
+  let assert Ok(base_req) =
+    request.to(
+      base_url
+      <> "/api/devices/"
+      <> int.to_string(device_id)
+      <> "/sensors/"
+      <> int.to_string(sensor_id)
+      <> "/measurements",
+    )
+  use resp <- result.try(httpc.send(base_req))
+  let assert Ok(measurements) = measurements_from_json(resp.body)
+  Ok(measurements)
+}
 
 pub fn find_measurements_by_device_name(
   measurements: List(Measurement),

@@ -1,14 +1,12 @@
-import device.{devices_to_string, get_devices}
+import device.{get_devices}
 import gleam/erlang/process
 import gleam/io
-import gleam/string
-import measurement.{get_measurements, measurements_to_string}
-import sensor.{get_sensors, sensors_to_string}
+import measurement
+import sensor.{get_sensors}
 
 pub fn main() {
   let devices_subject = process.new_subject()
   let sensors_subject = process.new_subject()
-  let measurements_subject = process.new_subject()
 
   process.spawn(fn() {
     let result = get_devices("http://hemrs.frikk.io/api/devices")
@@ -20,32 +18,34 @@ pub fn main() {
     process.send(sensors_subject, result)
   })
 
-  process.spawn(fn() {
-    let result = get_measurements("http://hemrs.frikk.io/api/measurements")
-    process.send(measurements_subject, result)
-  })
+  let assert Ok(devices_result) = process.receive(devices_subject, within: 5000)
+  let assert Ok(sensors_result) = process.receive(sensors_subject, within: 5000)
+  let assert Ok(devices) = devices_result
+  let assert Ok(sensors) = sensors_result
 
-  let devices_result = process.receive(devices_subject, within: 5000)
-  let sensors_result = process.receive(sensors_subject, within: 5000)
-  let measurements_result = process.receive(measurements_subject, within: 50000)
+  let assert Ok(device_inside) =
+    device.find_devices_by_name(devices, "esp32_stue")
+  let assert Ok(sensor_inside) =
+    sensor.find_sensor_by_name(sensors, "DHT11 Temperature")
+  let assert Ok(device_outside) =
+    device.find_devices_by_name(devices, "wictk_met")
+  let assert Ok(sensor_outside) =
+    sensor.find_sensor_by_name(sensors, "temperature")
 
-  case devices_result {
-    Ok(Ok(devices)) -> io.println("Devices:\n" <> devices_to_string(devices))
-    Ok(Error(e)) -> io.println("Failed to fetch devices: " <> string.inspect(e))
-    Error(_) -> io.println("Timeout waiting for devices")
-  }
+  let assert Ok(measurements_inside) =
+    measurement.get_mesurements_by_sensor_and_device_id(
+      "http://hemrs.frikk.io",
+      device_inside.id,
+      sensor_inside.id,
+    )
 
-  case sensors_result {
-    Ok(Ok(sensors)) -> io.println("Sensors:\n" <> sensors_to_string(sensors))
-    Ok(Error(e)) -> io.println("Failed to fetch sensors: " <> string.inspect(e))
-    Error(_) -> io.println("Timeout waiting for sensors")
-  }
+  let assert Ok(measurements_outside) =
+    measurement.get_mesurements_by_sensor_and_device_id(
+      "http://hemrs.frikk.io",
+      device_outside.id,
+      sensor_outside.id,
+    )
 
-  case measurements_result {
-    Ok(Ok(measurements)) ->
-      io.println("Measurements:\n" <> measurements_to_string(measurements))
-    Ok(Error(e)) ->
-      io.println("Failed to fetch measurements: " <> string.inspect(e))
-    Error(_) -> io.println("Timeout waiting for measurements")
-  }
+  io.println(measurement.measurements_to_string(measurements_inside))
+  io.println(measurement.measurements_to_string(measurements_outside))
 }

@@ -72,10 +72,14 @@ pub fn get_sensors(url: String) -> Result(List(Sensor), httpc.HttpError) {
   Ok(sensors)
 }
 
-pub fn find_sensors_by_name(sensors: List(Sensor), name: String) -> List(Sensor) {
+pub fn find_sensor_by_name(
+  sensors: List(Sensor),
+  name: String,
+) -> Result(Sensor, String) {
   sensors
-  |> list.filter(fn(sensor) {
-    let Sensor(_, sensor_name, _) = sensor
+  |> list.find(fn(s) {
+    let Sensor(_, sensor_name, _) = s
     sensor_name == name
   })
+  |> result.map_error(fn(_a) { "Sensor with name " <> name <> " not found" })
 }

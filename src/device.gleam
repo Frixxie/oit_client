@@ -72,10 +72,14 @@ pub fn get_devices(url: String) -> Result(List(Device), httpc.HttpError) {
   Ok(devices)
 }
 
-pub fn find_devices_by_name(devices: List(Device), name: String) -> List(Device) {
+pub fn find_devices_by_name(
+  devices: List(Device),
+  name: String,
+) -> Result(Device, String) {
   devices
-  |> list.filter(fn(device) {
-    let Device(_, device_name, _) = device
+  |> list.find(fn(d) {
+    let Device(_, device_name, _) = d
     device_name == name
   })
+  |> result.map_error(fn(_a) { "Device with name " <> name <> " not found" })
 }
